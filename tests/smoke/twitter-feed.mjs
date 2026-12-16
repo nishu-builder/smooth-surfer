@@ -16,6 +16,32 @@ export async function verifyTwitterFeed({
     await wait(`window.requests?.length === 8`);
   };
   await open();
+  // Open a reply in place, keeping the blocked parent and pending feed rows.
+  await run(`resolvePost(0,true)`);
+  await wait(`document.querySelector('#cell-0').offsetHeight === 0`);
+  await run(`history.pushState({}, '', '/fixture/status/1');
+    resolvePost(1,true)`);
+  await run(`updateSettings({twitterHideVideos:true});
+    const reply=makeCell(8,'New reply');
+    reply.querySelector('article').insertAdjacentHTML('beforeend','<div data-testid="videoPlayer"></div>');
+    document.querySelector('main').append(reply,makeCell(9,'Another reply'))`);
+  await wait(
+    `document.querySelector('#cell-0').offsetHeight === 180 && !document.querySelector('[data-smooth-surfer-pending]')`
+  );
+  assert.equal(await run(`requests.length`), 8, "new replies skip classification");
+  assert.equal(
+    await run(`[...document.querySelectorAll('article')].every(a=>a.offsetHeight===180)`),
+    true
+  );
+  await run(`const ad=makeCell(10,'Sponsored');
+    ad.querySelector('article').insertAdjacentHTML('beforeend','<span>Ad</span>');
+    document.querySelector('main').append(ad)`);
+  await wait(`document.querySelector('#cell-10').offsetHeight===0`);
+  await run(`history.back()`);
+  await wait(
+    `location.pathname === '/twitter-filter-test' && [0,1,8].every(i=>document.querySelector('#cell-'+i).offsetHeight===0)`
+  );
+  await open();
   // X unmounts media when a row becomes hidden. That must not undo a
   // format decision and set off a hide/show/remount loop for the same post.
   await run(`updateSettings({twitterFilterContent:false,twitterHideVideos:true});

@@ -3,6 +3,10 @@
 Notable changes per released version. Versions match `manifest.json`, and a
 release is a `v*` tag; see [docs/RELEASING.md](docs/RELEASING.md).
 
+## 0.4.3
+
+- Open a post on X to read the conversation, including parent posts and replies that your feed filters would hide. Ad hiding stays on if enabled. Going back restores feed filtering.
+
 ## 0.4.2
 
 - Fix a pin popping out into a regular tab, with a new pin opening beside it, every time you clicked it. This happened when the pinned page loads and then sends itself somewhere else, such as a signed-out app moving to its sign-in page. A redirect within five seconds of the page loading now stays in the pin, and so does any change in a pin you aren't looking at.

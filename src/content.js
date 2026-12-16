@@ -273,6 +273,10 @@
             : undefined
     });
 
+    // X can reuse feed rows when opening a conversation or navigating back.
+    if (platform === "twitter") {
+      window.navigation?.addEventListener("currententrychange", scanTwitterPage);
+    }
     window.setInterval(scheduleScan, 2000);
     window.addEventListener("scroll", scheduleScan, { passive: true });
   }
@@ -395,6 +399,10 @@
     });
   }
 
+  function isTwitterConversation() {
+    return /^\/(?:\w+|i\/web)\/status\/\d+(?:\/|$)/i.test(window.location.pathname);
+  }
+
   function scanTwitterPage() {
     installTwitterTabPreferenceListener();
     enforceTwitterFollowing();
@@ -432,6 +440,15 @@
     const id = getTweetId(article);
     const contextBlock = tweetContextBlocks.get(article);
     const block = contextBlock?.id === id ? contextBlock : tweetBlocks.get(id);
+    // Leave feed decisions cached for Back, but show parents and replies
+    // even when the same post was hidden or awaiting a verdict in the feed.
+    if (
+      isTwitterConversation() &&
+      !(settings.twitterHideAds && (block?.kind === "ad" || isPromotedTweet(article)))
+    ) {
+      restoreElement(container);
+      return;
+    }
     if (block) {
       const reasons =
         block.kind === "format"
@@ -1128,6 +1145,7 @@
       if (kind === "tweet") {
         const article = getTweetArticle(container);
         if (
+          isTwitterConversation() ||
           !article ||
           getTweetContainer(article) !== container ||
           request.identity !== getTweetIdentity(article)
