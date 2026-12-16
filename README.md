@@ -57,6 +57,9 @@ On X, Reddit, Substack, and Hacker News you can write rules like “engagement
 bait” or “posts that stoke FOMO”, and an LLM hides the posts that match. The
 menu calls this the AI filter. It starts with four rules you can edit.
 
+On X, open a post to read the whole conversation. Content and format filters
+skip the post, its parents, and replies. Ad hiding still applies.
+
 - **Claude Haiku 4.5** (default) runs with your own Anthropic API key. Optional
   **Analyze images** also sends up to two public post images; it is off by
   default and adds cost and latency.
