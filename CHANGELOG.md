@@ -3,6 +3,10 @@
 Notable changes per released version. Versions match `manifest.json`, and a
 release is a `v*` tag; see [docs/RELEASING.md](docs/RELEASING.md).
 
+## 0.4.4
+
+- On X, replies that pass your filters stay visible. A dot marks where a filtered post breaks the thread so the reply no longer looks connected to an unrelated post.
+
 ## 0.4.3
 
 - Open a post on X to read the conversation, including parent posts and replies that your feed filters would hide. Ad hiding stays on if enabled. Going back restores feed filtering.

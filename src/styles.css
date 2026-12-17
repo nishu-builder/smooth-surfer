@@ -90,6 +90,41 @@ html.smooth-surfer-hacker-news-hide-scores .score {
   display: none !important;
 }
 
+/* Leave a gap between disconnected posts and cap each line in X's own color. */
+[data-smooth-surfer-thread-cap] {
+  position: relative !important;
+  overflow: visible !important;
+  background-clip: content-box !important;
+  box-sizing: border-box !important;
+}
+
+[data-smooth-surfer-thread-cap]::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: inherit;
+}
+
+[data-smooth-surfer-thread-cap="top"] {
+  padding-top: 8px !important;
+}
+
+[data-smooth-surfer-thread-cap="top"]::after {
+  top: 5px;
+}
+
+[data-smooth-surfer-thread-cap="bottom"] {
+  padding-bottom: 8px !important;
+}
+
+[data-smooth-surfer-thread-cap="bottom"]::after {
+  bottom: 5px;
+}
+
 .smooth-surfer-scroll-pause {
   position: fixed;
   right: 20px;

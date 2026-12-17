@@ -414,6 +414,7 @@
       (!settings.twitterHideAds && !canFilterContent && !hasFormatFilters())
     ) {
       restoreHiddenElementsByKind("tweet");
+      syncTweetThreads();
       return;
     }
 
@@ -422,6 +423,58 @@
       .forEach((article) => {
         processTweetArticle(article, canFilterContent);
       });
+    syncTweetThreads();
+  }
+
+  // X draws narrow vertical lines above and below avatars in a thread.
+  function tweetLine(article, direction) {
+    const avatar = article.querySelector('[data-testid="Tweet-User-Avatar"]');
+    for (let node = avatar; node && node !== article; node = node.parentElement) {
+      const sibling = node[direction];
+      if (!sibling || sibling.textContent.trim()) continue;
+      for (const line of [sibling, ...sibling.querySelectorAll("div:empty")]) {
+        if (!line.childElementCount && window.getComputedStyle(line).width === "2px") return line;
+      }
+    }
+    return null;
+  }
+
+  function syncTweetThreads() {
+    const marker = "data-smooth-surfer-thread-cap";
+    const stale = new Set(document.querySelectorAll(`[${marker}]`));
+    // Cap the visible side of each break, leaving every verdict independent.
+    if (
+      effectsEnabled() &&
+      !isTwitterConversation() &&
+      document.querySelector('[data-smooth-surfer-hidden-kind="tweet"][data-smooth-surfer-hidden]')
+    ) {
+      let previousArticle;
+      let previousCell;
+      let previousHidden = false;
+      for (const article of document.querySelectorAll('article[data-testid="tweet"]')) {
+        const cell = article.closest('[data-testid="cellInnerDiv"]');
+        const container = getTweetContainer(article);
+        const hidden = container.dataset.smoothSurferHidden === "true";
+        if (
+          hidden !== previousHidden &&
+          cell &&
+          previousCell &&
+          (cell === previousCell || previousCell.nextElementSibling === cell)
+        ) {
+          const line = hidden
+            ? tweetLine(previousArticle, "nextElementSibling")
+            : tweetLine(article, "previousElementSibling");
+          if (line) {
+            stale.delete(line);
+            line.setAttribute(marker, hidden ? "bottom" : "top");
+          }
+        }
+        previousArticle = article;
+        previousCell = cell;
+        previousHidden = hidden;
+      }
+    }
+    stale.forEach((node) => node.removeAttribute(marker));
   }
 
   function processTweetArticle(article, canFilterContent) {
@@ -554,6 +607,7 @@
     [...articles]
       .sort((a, b) => classificationPriority(a) - classificationPriority(b))
       .forEach((article) => processTweetArticle(article, canFilterContent));
+    if (articles.size) syncTweetThreads();
   }
 
   function scanRedditPage() {
@@ -1155,6 +1209,7 @@
       if (kind === "reddit-post" && request.identity !== getRedditPostId(container)) return;
       pendingClassifications.delete(container);
       applyModelClassification(container, result, kind, normalizedText, reviewImages);
+      if (kind === "tweet") syncTweetThreads();
       recordConsumptionStat(key, result, container);
     });
   }

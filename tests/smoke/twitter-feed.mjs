@@ -377,6 +377,50 @@ export async function verifyTwitterFeed({
     await run(`document.querySelector('#cell-0').dataset.smoothSurferHidden`),
     undefined
   );
+  // A blocked middle post caps both lines while allowed replies stay visible.
+  await open();
+  await run(`
+    for (let i=0;i<3;i++) {
+      const line='<div style="width:2px;height:12px;background:#ccd6dd"></div>';
+      document.querySelector('#cell-'+i+' article').insertAdjacentHTML('afterbegin',
+        '<div>'+(i?line:'')+'<div data-testid="Tweet-User-Avatar"></div>'+line+'</div>');
+    }
+    resolvePost(0,false); resolvePost(1,true); resolvePost(2,false); resolvePost(3,false);
+  `);
+  await wait(`document.querySelector('#cell-1').offsetHeight === 0`);
+  assert.deepEqual(
+    await run(`[0,1,2,3].map(i=>document.querySelector('#cell-'+i).offsetHeight)`),
+    [180, 0, 180, 180]
+  );
+  assert.deepEqual(
+    await run(`Array.from(document.querySelectorAll('[data-smooth-surfer-thread-cap]'), line => {
+      const dot = getComputedStyle(line, '::after');
+      return [line.closest('article').parentElement.id, line.dataset.smoothSurferThreadCap, dot.width, dot.backgroundColor];
+    })`),
+    [
+      ["cell-0", "bottom", "6px", "rgb(204, 214, 221)"],
+      ["cell-2", "top", "6px", "rgb(204, 214, 221)"]
+    ]
+  );
+  await run(`restorePost('Post 1')`);
+  await wait(
+    `document.querySelector('#cell-1').offsetHeight === 180 && !document.querySelector('[data-smooth-surfer-thread-cap]')`
+  );
+
+  await open();
+  await run(
+    `document.querySelector('#cell-0').append(makeCell('reply','Grouped reply').firstChild)`
+  );
+  await wait(`requests.length === 9`);
+  await run(`resolvePost(0,true); resolvePost(8,false)`);
+  await wait(`document.querySelector('#text-0').closest('article').offsetHeight === 0`);
+  assert.equal(
+    await run(`document.querySelector('#text-reply').closest('article').offsetHeight`),
+    180
+  );
+  await run(`document.querySelector('#text-0').closest('article').remove()`);
+  await wait(`document.querySelector('#cell-0').offsetHeight === 180`);
+
   // A conversation can gain a reply while its original cell is pending.
   // Each verdict must follow its own article as the cell changes shape.
   await open();
